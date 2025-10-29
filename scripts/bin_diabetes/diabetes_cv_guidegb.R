@@ -1,6 +1,8 @@
-# root
-root <- "/home/jiaren/guide-gb-test"
+library(pROC)
 
+# root
+root <- Sys.getenv("GUIDE_GB_ROOT", unset = "/Users/jkhong/Desktop/guide-gb-test2")
+prefix <- 'guidegb'
 # load functions for GUIDE-GB
 setwd(root)
 # Load all functions into current session
@@ -10,13 +12,14 @@ library(rBayesianOptimization)
 GUIDE_PATH = file.path(root, "guide")
 CONFIG_PATH = file.path(root, "data/bin_diabetes/in")
 GUIDE_RUN = file.path(root, "_guide_run")
-OUTPUT_FOLDER = file.path(root, "output/bin_diabetes/guidegb")
+OUTPUT_FOLDER = file.path(root, "output/bin_diabetes")
+MODEL_OUTPUT_FOLDER = file.path(root, "models/bin_diabetes")
 ITERATIONS = 1000
 EPSILON <- 1e-5
 
 data <- read.csv(file.path(root, "data/bin_diabetes/diabetes_5fold.csv"))
-y_idx <- which(colnames(data) == 'y')
-fold_idx <- which(colnames(data) == 'fold')
+y_idx <- which(colnames(data) == "y")
+fold_idx <- which(colnames(data) == "fold")
 x <- data[,-c(fold_idx, y_idx)]
 y <- data$y
 folds <- sort(unique(data$fold))
@@ -48,17 +51,17 @@ for (k in folds) {
     max_split_levels <- round(max_split_levels)
     min_node_size    <- round(min_node_size)
     model <- guide_gb(x_train2, y_train2, guide_path = GUIDE_PATH,
-                      config_path = CONFIG_PATH, type = "classification",
-                      complexity = 'constant_exhaustive', eta = eta,
+                      config_path = CONFIG_PATH, type = "binary_classification",
+                      complexity = "constant_exhaustive", eta = eta,
                       max_split_levels = max_split_levels,
                       min_node_size = min_node_size,
                       iterations = ITERATIONS, epsilon = EPSILON)
     elapsed <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
     time_vec <<- c(time_vec, elapsed)
     preds <- predict(model, x_val)
-    score <- sqrt(mean((preds - y_val)^2))
+    auc_value <- as.numeric(auc(y_val, preds))
     # need negative since BayesianOptimization maximizes
-    list(Score = -score)
+    list(Score = auc_value)
   }
 
   set.seed(123)
@@ -66,38 +69,36 @@ for (k in folds) {
     FUN = objective_function,
     bounds = list(eta = c(0.01, 1),
                   max_split_levels = c(2L, 10L),
-                  min_node_size = c(2L, 10L),
-                  complexity = c(1L, 4L)),
-    init_points = 2,
-    n_iter = 3
-  )
+                  min_node_size = c(2L, 10L)),
+                  init_points = 2,
+                  n_iter = 3
+    )
 
   best_params <- bayes_opt$Best_Par
   data.frame(bayes_opt$History)
 
   # Retrain full model using best params (train2 + validation)
-  final_model <- guide_gb(x_train, y_train, guide_path = GUIDE_PATH, run_folder = GUIDE_RUN,
-                      config_path = CONFIG_PATH, type = "regression",
-                      complexity = complexities[best_params['complexity']],
-                      eta = best_params['eta'],
-                      max_split_levels = best_params['max_split_levels'],
-                      min_node_size = best_params['min_node_size'],
+  final_model <- guide_gb(x_train, y_train, guide_path = GUIDE_PATH,
+                      config_path = CONFIG_PATH, type = "binary_classification",
+                      complexity = "constant_exhaustive",
+                      eta = best_params["eta"],
+                      max_split_levels = best_params["max_split_levels"],
+                      min_node_size = best_params["min_node_size"],
                       iterations = ITERATIONS, epsilon = EPSILON)
   test_preds <- predict(final_model, x_test)
-  test_score <- sqrt(mean((test_preds - y_test)^2))
-  train_score <- final_model$fit$err[final_model$fit$iterations]
+  test_auc <- as.numeric(auc(y_test, test_preds))
+  # obtain accuracy, recall, sensitivity 
+  # and balanced accuracy ((recall + specificity) / 2)
+  metrics <- calc_metrics(y_test, test_preds, threshold = 0.5)
 
   # save history, final model
-  saveRDS(final_model, file.path(OUTPUT_FOLDER, paste0("guidegb_fold_", k, ".rds")))
+  saveRDS(final_model, file.path(MODEL_OUTPUT_FOLDER, paste0(prefix, "_fold_", k, ".rds")))
   history <- bayes_opt$History
   history$Time <- time_vec
-  write.csv(data.frame(history), file.path(OUTPUT_FOLDER, paste0("guidegb_fold_", k, "_history.csv")), row.names = FALSE)
+  write.csv(data.frame(history), file.path(OUTPUT_FOLDER, paste0(prefix, "_fold_", k, "_history.csv")), row.names = FALSE)
   # save best params, along with train and test score
   best_params_df <- as.data.frame(t(best_params))
-  best_params_df$complexity <- complexities[best_params_df$complexity]
-  best_params_df$train_rmse <- train_score
-  best_params_df$test_rmse <- test_score
-  write.csv(best_params_df, file.path(OUTPUT_FOLDER, paste0("guidegb_fold_", k, "_best_params.csv")), row.names = FALSE)
-  break
+  best_params_df <- cbind(best_params_df, auc=test_auc, t(metrics))
+  write.csv(best_params_df, file.path(OUTPUT_FOLDER, paste0(prefix, "_fold_", k, "_best_params.csv")), row.names = FALSE)
 }
 

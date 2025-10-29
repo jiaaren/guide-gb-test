@@ -1,4 +1,5 @@
 library(pROC)
+library(caret)
 library(gbm)
 
 # root
@@ -37,7 +38,8 @@ for (k in folds) {
 
   # internally split train to train2 + validation with 80/20 split
   set.seed(456)
-  val_idx <- sample(1:nrow(x_train), 0.2 * nrow(x_train))
+  #  perform stratified splitting, here groups 2 since binary classification
+  val_idx <- createDataPartition(y_train, p = 0.2, list = FALSE)
   x_train2 <- x_train[-val_idx, ]
   y_train2 <- y_train[-val_idx]
   x_val <- x_train[val_idx, ]

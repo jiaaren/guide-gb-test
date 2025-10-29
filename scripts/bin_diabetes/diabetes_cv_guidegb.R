@@ -75,7 +75,6 @@ for (k in folds) {
     )
 
   best_params <- bayes_opt$Best_Par
-  data.frame(bayes_opt$History)
 
   # Retrain full model using best params (train2 + validation)
   final_model <- guide_gb(x_train, y_train, guide_path = GUIDE_PATH,

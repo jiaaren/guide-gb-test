@@ -72,8 +72,8 @@ for (k in folds) {
     bounds = list(eta = c(0.01, 1),
                   max_split_levels = c(2L, 10L),
                   min_node_size = c(2L, 10L)),
-                  init_points = 2,
-                  n_iter = 3
+                  init_points = 5,
+                  n_iter = 20
     )
 
   best_params <- bayes_opt$Best_Par

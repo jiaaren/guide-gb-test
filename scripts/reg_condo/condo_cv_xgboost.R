@@ -44,6 +44,13 @@ for (k in folds) {
   x_train <- x[data$fold != k, ]
   y_train <- y[data$fold != k]
 
+  options(na.action='na.pass')
+  x_trainb <- model.matrix(~ . -1, data = x_train)
+  x_testb  <- model.matrix(~ . -1, data = x_test)
+  options(na.action='na.omit')
+  dtrain <- xgb.DMatrix(data = x_trainb, label = y_train)
+  dtest  <- xgb.DMatrix(data = x_testb, label = y_test)
+
   # internally split train to train2 + validation with 80/20 split
   set.seed(456)
   val_idx <- sample(1:nrow(x_train), 0.2 * nrow(x_train))
@@ -52,15 +59,17 @@ for (k in folds) {
   x_val <- x_train[val_idx, ]
   y_val <- y_train[val_idx]
 
-  x_train2b <- model.matrix(~ . -1, data = x_train2, na.action = na.pass)
-  x_valb   <- model.matrix(~ . -1, data = x_val, na.action = na.pass)
+  options(na.action='na.pass')
+  x_train2b <- model.matrix(~ . -1, data = x_train2)
+  x_valb   <- model.matrix(~ . -1, data = x_val)
+  options(na.action='na.omit')
   dtrain <- xgb.DMatrix(data = x_train2b, label = y_train2)
   dval   <- xgb.DMatrix(data = x_valb, label = y_val)
 
   time_vec <- c()
   # Bayesian optimization on Train2 -> Validation
   objective_function <- function(eta, max_split_levels,
-                                 min_node_size, complexity) {
+                                 min_node_size) {
     start_time <- Sys.time()
     max_split_levels <- round(max_split_levels)
     min_node_size    <- round(min_node_size)
@@ -73,12 +82,11 @@ for (k in folds) {
       min_child_weight = min_node_size,
       objective = "reg:squarederror",
       eval_metric = "rmse",
-      # enable_categorical = TRUE,
       verbose = 0
     )
     elapsed <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
     time_vec <<- c(time_vec, elapsed)
-    preds <- predict(model, as.matrix(x_val))
+    preds <- predict(model, dval)
     score <- sqrt(mean((preds - y_val)^2))
     # need negative since BayesianOptimization maximizes
     list(Score = -score)
@@ -89,8 +97,7 @@ for (k in folds) {
     FUN = objective_function,
     bounds = list(eta = c(0.01, 1),
                   max_split_levels = c(2L, 10L),
-                  min_node_size = c(2L, 10L),
-                  complexity = c(1L, 4L)),
+                  min_node_size = c(2L, 10L)),
     init_points = 5,
     n_iter = 20
   )
@@ -99,7 +106,6 @@ for (k in folds) {
   data.frame(bayes_opt$History)
 
   # Retrain full model using best params (train2 + validation)
-  dtrain <- xgb.DMatrix(data = as.matrix(x_train), label = y_train)
   final_model <- xgb.train(
     data = dtrain,
     nrounds = ITERATIONS,
@@ -108,12 +114,12 @@ for (k in folds) {
     min_child_weight = round(best_params["min_node_size"]),
     objective = "reg:squarederror",
     eval_metric = "rmse",
-    # enable_categorical = TRUE,
     verbose = 0
   )
-  test_preds <- predict(final_model, as.matrix(x_test))
+  test_preds <- predict(final_model, dtest)
   test_score <- sqrt(mean((test_preds - y_test)^2))
-  train_score <- final_model$fit$err[final_model$fit$iterations]
+  train_preds <- predict(final_model, dtrain)
+  train_score <- sqrt(mean((train_preds - y_train)^2))
 
   # save history, final model
   saveRDS(final_model, file.path(MODEL_OUTPUT_FOLDER, paste0(prefix, "_fold_", k, ".rds")))
@@ -125,6 +131,5 @@ for (k in folds) {
   best_params_df$train_rmse <- train_score
   best_params_df$test_rmse <- test_score
   write.csv(best_params_df, file.path(OUTPUT_FOLDER, paste0(prefix, "_fold_", k, "_best_params.csv")), row.names = FALSE)
-
 }
 

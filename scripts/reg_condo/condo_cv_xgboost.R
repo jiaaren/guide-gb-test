@@ -63,7 +63,7 @@ for (k in folds) {
   x_train2b <- model.matrix(~ . -1, data = x_train2)
   x_valb   <- model.matrix(~ . -1, data = x_val)
   options(na.action='na.omit')
-  dtrain <- xgb.DMatrix(data = x_train2b, label = y_train2)
+  dtrain2 <- xgb.DMatrix(data = x_train2b, label = y_train2)
   dval   <- xgb.DMatrix(data = x_valb, label = y_val)
 
   time_vec <- c()
@@ -75,7 +75,7 @@ for (k in folds) {
     min_node_size    <- round(min_node_size)
 
     model <- xgb.train(
-      data = dtrain,
+      data = dtrain2,
       nrounds = ITERATIONS,
       eta = eta,
       max_depth = max_split_levels,

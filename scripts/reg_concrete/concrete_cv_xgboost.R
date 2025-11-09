@@ -1,9 +1,5 @@
 library(xgboost)
-library(parallel)
 library(rBayesianOptimization)
-
-# check num cores
-detectCores()
 
 NUM_CORES <- 3
 FOLDS <- 5
@@ -13,6 +9,10 @@ SEED = 123
 
 ITERATIONS = 1000
 EPSILON <- 1e-5
+
+# Bayesian Optimization params
+BO_INIT_POINTS = 5
+BO_N_ITER = 20
 
 # root
 root <- Sys.getenv("GUIDE_GB_ROOT", unset = "/Users/jkhong/Desktop/guide-gb-test")
@@ -59,10 +59,11 @@ for (k in folds) {
   x_test <- slice(dMatrix, as.integer(test_idx))
   y_test <- getinfo(x_test, "label")
   x_train <- slice(dMatrix, as.integer(train_idx))
+  y_train <- getinfo(x_train, "label")
   subfold_idx <- data[[fold_col]][data$fold != k]
 
   fittings_df <- data.frame()
-  round <- 1
+  round_i <- 1
   # X Fold inner CV Bayesian optimization on Train -> Validation
   objective_function <- function(eta, max_split_levels, min_node_size,
                                  bag_fraction, gamma, lambda) {
@@ -99,11 +100,11 @@ for (k in folds) {
         fold = j,
         time = elapsed,
         iterations = model$best_iteration,
-        mse = mean((y_val - preds)^2)
+        mse = mse(y_val, preds)
       )
     }
     tmp_df <- data.frame(fold = sapply(result, function(res) res$fold),
-                         round = round,
+                         round = round_i,
                          eta = eta,
                          max_split_levels = max_split_levels,
                          min_node_size = min_node_size,
@@ -112,7 +113,7 @@ for (k in folds) {
                          mse = sapply(result, function(res) res$mse),
                          iterations = sapply(result, function(res) res$iterations))
     fittings_df <<- rbind(fittings_df, tmp_df)
-    round <<- round + 1
+    round_i <<- round_i + 1
     mean_mse <- mean(sapply(result, function(res) res$mse))
     list(Score = -mean_mse)
   }
@@ -120,20 +121,14 @@ for (k in folds) {
   set.seed(SEED)
   bayes_opt <- BayesianOptimization(
     FUN = objective_function,
-    bounds = list(
-      eta = c(0.01, 0.3),
-      max_split_levels = c(3L, 10L),
-      min_node_size = c(2L, 20L),
-      bag_fraction = c(0.5, 1.0),
-      gamma = c(0, 10),
-      lambda = c(1e-3, 10)
-    ),
-    init_points = 5,
-    n_iter = 20
+    bounds = XGBOOST_PARAMS_REGRESSION,
+    init_points = BO_INIT_POINTS,
+    n_iter = BO_N_ITER
   )
   best_params <- bayes_opt$Best_Par
+  history <- bayes_opt$History
   best_round <- bayes_opt$History[which.max(bayes_opt$History$Value), "Round"][[1]]
-  best_iterations <- mean(fittings_df[fittings_df$round == best_round, "iterations"])
+  best_iterations <- round(mean(fittings_df[fittings_df$round == best_round, "iterations"]))
 
   # Retrain full model using best params (train2 + validation)
   set.seed(SEED)
@@ -150,25 +145,13 @@ for (k in folds) {
     verbose = 0
   )
 
-  # calc test with all iterations
-  test_preds <- predict(final_model, x_test)
-  test_metric <- mse(y_test, test_preds)
-  train_metric <- mse(getinfo(x_train, "label"), predict(final_model, x_train))
+  model_pred_func <- function(model, newdata, n_trees = NULL) {
+    if (is.null(n_trees)) predict(model, newdata)
+    else predict(model, newdata, iterationrange = c(1, n_trees))
+  }
 
-  # calc test metric with best_iteration
-  test_preds_best <- predict(final_model, x_test, iterationrange=c(1, round(best_iterations)))
-  test_metric_best <- mse(y_test, test_preds_best)
-  train_metric_best <- mse(getinfo(x_train, "label"), predict(final_model, x_train, iterationrange=c(1, round(best_iterations))))
-
-  # save history, final model
-  saveRDS(final_model, file.path(MODEL_OUTPUT_FOLDER, paste0(prefix, "_fold_", k, ".rds")))
-  history <- bayes_opt$History
-  write.csv(data.frame(history), file.path(OUTPUT_FOLDER, paste0(prefix, "_fold_", k, "_history.csv")), row.names = FALSE)
-  write.csv(fittings_df, file.path(OUTPUT_FOLDER, paste0(prefix, "_fold_", k, "_fittings_history.csv")), row.names = FALSE)
-  # save best params, along with train and test score
-  best_params_df <- as.data.frame(t(best_params))
-  best_params_df <- cbind(best_params_df,
-                          it=ITERATIONS, train_mse=train_metric, test_mse=test_metric,
-                          it_best=round(best_iterations), train_mse_best = train_metric_best, test_mse_best=test_metric_best)
-  write.csv(best_params_df, file.path(OUTPUT_FOLDER, paste0(prefix, "_fold_", k, "_best_params.csv")), row.names = FALSE)
+  save_metrics_regression(MODEL_OUTPUT_FOLDER, OUTPUT_FOLDER, ITERATIONS, prefix,
+                         fold_k = k, final_model, model_pred_func, fittings_df,
+                         best_params, history, best_iterations,
+                          x_train, y_train, x_test, y_test)
 }

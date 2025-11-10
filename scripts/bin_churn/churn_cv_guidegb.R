@@ -105,7 +105,7 @@ for (k in folds) {
 
       elapsed <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
       preds <- predict(model, x_val, type = "response")
-      auc_value <- as.numeric(auc(y_val, preds))
+      auc_value <- as.numeric(auc(y_val, preds, levels = c(0, 1), direction = "<"))
       # return fold, time, auc and best iteration
       list(
         fold = j,

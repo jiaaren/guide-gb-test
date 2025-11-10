@@ -91,6 +91,7 @@ for (k in folds) {
         nrounds = ITERATIONS,
         watchlist = list(val = x_val),
         early_stopping_rounds = EARLY_STOP_ROUNDS,
+        eval_metric = "mse",
         verbose = 0
       )
       elapsed <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
@@ -109,6 +110,8 @@ for (k in folds) {
                          max_split_levels = max_split_levels,
                          min_node_size = min_node_size,
                          bag_fraction = bag_fraction,
+                         gamma = gamma,
+                         lambda = lambda,
                          time = sapply(result, function(res) res$time),
                          mse = sapply(result, function(res) res$mse),
                          iterations = sapply(result, function(res) res$iterations))
@@ -138,10 +141,11 @@ for (k in folds) {
     eta = best_params["eta"],
     max_depth = round(best_params["max_split_levels"]),
     min_child_weight = round(best_params["min_node_size"]),
+    subsample = best_params["bag_fraction"],
     gamma = best_params["gamma"],
     lambda = best_params["lambda"],
-    subsample = best_params["bag_fraction"],
     nrounds = ITERATIONS,
+    eval_metric = "mse",
     verbose = 0
   )
 

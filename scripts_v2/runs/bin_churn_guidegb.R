@@ -37,7 +37,7 @@ if (!dir.exists(MODEL_OUTPUT_FOLDER)) {
   dir.create(MODEL_OUTPUT_FOLDER, recursive = TRUE)
 }
 
-folds <- sort(unique(data$fold))
+folds <- 1:FOLDS
 
 y_idx <- which(colnames(data) == "y")
 fold_idx <- which(colnames(data) == "fold")

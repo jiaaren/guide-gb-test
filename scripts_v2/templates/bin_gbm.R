@@ -35,7 +35,7 @@ for (k in folds) {
       set.seed(SEED)
       model <- gbm(
         formula = y_train2 ~ .,
-        data = x_train2,
+        data = cbind(x_train2, y_train2),
         distribution = "bernoulli",
         n.trees = ITERATIONS,
         interaction.depth = max_split_levels,
@@ -102,7 +102,7 @@ for (k in folds) {
   # Retrain full model using best params (train2 + validation)
   final_model <- gbm(
     formula = y_train ~ .,
-    data = x_train,
+    data = cbind(x_train, y_train),
     distribution = "bernoulli",
     n.trees = ITERATIONS,
     interaction.depth = best_params["max_split_levels"],

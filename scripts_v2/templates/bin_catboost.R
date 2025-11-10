@@ -2,6 +2,10 @@ library(catboost)
 library(pROC)
 library(rBayesianOptimization)
 
+print(paste0("Running with iterations = ", ITERATIONS,
+      ", BO_INIT_POINTS = ", BO_INIT_POINTS,
+      ", BO_N_ITER = ", BO_N_ITER))
+
 for (k in folds) {
   fold_col <- paste0("fold_", k)
   # folds test and train has been split in prior script
@@ -111,7 +115,6 @@ for (k in folds) {
     )
   )
   model_pred_func <- function(model, newdata, n_trees = NULL) {
-    # outputmargin = FALSE to get probabilities
     if (is.null(n_trees)) catboost.predict(model, newdata, prediction_type = "Probability")
     else catboost.predict(model, newdata, prediction_type = "Probability",
                           ntree_start = 0, ntree_end = n_trees)

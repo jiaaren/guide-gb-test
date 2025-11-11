@@ -5,7 +5,7 @@ print(paste0("Running with iterations = ", ITERATIONS,
       ", BO_INIT_POINTS = ", BO_INIT_POINTS,
       ", BO_N_ITER = ", BO_N_ITER))
 
-for (k in folds) {
+for (k in 1:FOLDS) {
   fold_col <- paste0("fold_", k)
   # folds test and train has been split in prior script
   test_idx <- which(data$fold == k)
@@ -110,3 +110,16 @@ for (k in folds) {
                          best_params, history, best_iterations,
                           x_train, y_train, x_test, y_test)
 }
+
+
+# pred <- predict(final_model, x_test)
+# plot(pred, y_test - pred,
+#      xlab = "True Values",
+#      ylab = "Residuals",
+#      main = "GBM Regression Residuals")
+# abline(h = 0, col = "red")
+# # 95% CI
+# ci <- 1.96 * sd(y_test - pred)
+# abline(h = ci, col = "blue", lty = 2)
+# abline(h = -ci, col = "blue", lty = 2)
+

@@ -15,9 +15,9 @@ source("scripts_v2/runs/_const.R")
 
 EPSILON <- 1e-5
 # Bayesian Optimization params - uncomment to use own values instead of const.R
-ITERATIONS = 2
-BO_INIT_POINTS = 3
-BO_N_ITER = 2
+# ITERATIONS = 2
+# BO_INIT_POINTS = 3
+# BO_N_ITER = 2
 
 data_indicator <- "reg_concrete"
 data <- read.csv(file.path(root, "data", data_indicator, "concrete_5fold.csv"))
@@ -33,7 +33,7 @@ if (!dir.exists(MODEL_OUTPUT_FOLDER)) {
   dir.create(MODEL_OUTPUT_FOLDER, recursive = TRUE)
 }
 
-folds <- 1:FOLDS
+folds <- sort(unique(data$fold))
 
 y_idx <- which(colnames(data) == "y")
 fold_idx <- which(colnames(data) == "fold")

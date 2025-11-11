@@ -1,6 +1,6 @@
 # runs environment variables
-ITERATIONS <- 1000
-BO_INIT_POINTS <- 5
-BO_N_ITER <- 20
-FOLDS <- 5
+ITERATIONS <- 2
+BO_INIT_POINTS <- 3
+BO_N_ITER <- 0
+FOLDS <- 1
 SEED <- 123

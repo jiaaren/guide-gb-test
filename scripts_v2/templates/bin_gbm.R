@@ -6,7 +6,7 @@ print(paste0("Running with iterations = ", ITERATIONS,
       ", BO_INIT_POINTS = ", BO_INIT_POINTS,
       ", BO_N_ITER = ", BO_N_ITER))
 
-for (k in folds) {
+for (k in 1:FOLDS) {
   fold_col <- paste0("fold_", k)
   # folds test and train has been split in prior script
   x_test <- x[data$fold == k, ]

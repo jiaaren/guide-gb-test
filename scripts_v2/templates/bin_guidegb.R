@@ -95,7 +95,7 @@ for (k in 1:FOLDS) {
 
   # Retrain full model using best params (train2 + validation)
   final_model <- guide_gb(x_train, y_train, guide_path = GUIDE_PATH,
-                          config_path = CONFIG_PATH, type = "regression",
+                          config_path = CONFIG_PATH, type = "binary_classification",
                           eta = best_params["eta"],
                           max_split_levels = best_params["max_split_levels"],
                           min_node_size = best_params["min_node_size"],

@@ -1,0 +1,12 @@
+For each model
+    Perform 5 fold cross validation over data to produce train test sets with 80:20 split.
+    For each fold of 5 fold of train-test datasets with 80:20 split:
+        For each of 25 iterations of Bayesian Optimisation to find optimal hyperparameters:
+            For each 3 inner-fold of train2-validation:
+                Fit model with train2 set
+                Obtain predictions and calcualte metrics of validation set
+            Calculate average of 3 inner-fold's evaluation metrics
+        Select set of hyperparameters with best metrics
+        Fit model with train set
+        Obtain predictions and calculate metrics of test set
+    Calculate mean of metrics

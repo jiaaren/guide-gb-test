@@ -13,12 +13,15 @@ setwd(root)
 # Load all functions into current session
 for (f in list.files("R", full.names = TRUE)) source(f)
 source("scripts_v2/runs/_const.R")
+# update bag fraction to higher value due to small dataset size
+GUIDE_GB_PARAMS_REGRESSION$bag_fraction <- c(0.5, 1.0)
 
 EPSILON <- 1e-5
 # Bayesian Optimization params - uncomment to use own values instead of const.R
-# ITERATIONS = 2
-# BO_INIT_POINTS = 3
-# BO_N_ITER = 2
+# ITERATIONS = 1000
+# BO_INIT_POINTS = 5
+# BO_N_ITER = 20
+
 
 data_indicator <- "reg_boston"
 data <- read.csv(file.path(root, "data", data_indicator, "boston_5fold.csv"))

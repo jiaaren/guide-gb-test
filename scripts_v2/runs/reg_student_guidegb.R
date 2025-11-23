@@ -13,6 +13,7 @@ setwd(root)
 # Load all functions into current session
 for (f in list.files("R", full.names = TRUE)) source(f)
 source("scripts_v2/runs/_const.R")
+GUIDE_GB_PARAMS_REGRESSION$bag_fraction <- c(0.5, 1.0)
 
 EPSILON <- 1e-5
 # Bayesian Optimization params - uncomment to use own values instead of const.R

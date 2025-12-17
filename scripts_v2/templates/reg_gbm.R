@@ -85,6 +85,8 @@ for (k in 1:FOLDS) {
   }
 
   set.seed(SEED)
+  # figure out how to distinguish SEEDs used
+  # issue here because bayes opt iteration for avian failed if SEED=123
   bayes_opt <- BayesianOptimization(
     FUN = objective_function,
     bounds = GBM_PARAMS_REGRESSION,

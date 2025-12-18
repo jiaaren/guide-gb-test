@@ -72,6 +72,7 @@ for (k in 1:FOLDS) {
                          max_split_levels = max_split_levels,
                          min_node_size = min_node_size,
                          bag_fraction = bag_fraction,
+                         complexity = complexity,
                          time = sapply(result, function(res) res$time),
                          mse = sapply(result, function(res) res$mse),
                          iterations = sapply(result, function(res) res$iterations))

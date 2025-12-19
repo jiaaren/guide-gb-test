@@ -1,19 +1,19 @@
 library(dplyr)
-OUT_FOLDER = "C:/Users/jiaren/source/um_stats/test_run/output"
+IN_FOLDER = "/Users/jkhong/Desktop/guide-gb-test/analysis/evaluation/results/"
+OUT_FOLDER = "/Users/jkhong/Desktop/guide-gb-test/analysis/evaluation/results_summary/"
 
-prefix <- "bin_adult"
+prefix <- "bin_attrition"
 models <- c("guidegb", "gbm", "xgboost", "catboost")
 
 dfs <- list()
 for (model in models) {
     for (k in 1:5) {
-        file_path <- file.path(OUT_FOLDER, prefix, paste0(model, "_fold_", k, "_best_params.csv"))
+        file_path <- file.path(IN_FOLDER, prefix, paste0(model, "_fold_", k, "_best_params.csv"))
         if (file.exists(file_path)) {
             df_tmp <- read.csv(file_path, stringsAsFactors = FALSE, check.names = FALSE)
             df_tmp$model <- model
             df_tmp$fold <- k
             dfs[[length(dfs) + 1]] <- df_tmp
-            message("Model: ", model, " Fold: ", k)
         } else {
             message("File does not exist: ", file_path)
         }
@@ -28,33 +28,56 @@ all_filter <- all %>%
            min_node_size, bag_fraction, bagging_temperature,
            accuracy, precision, recall, specificity, balanced_accuracy,
            auc, iterations)
+
 # group by set and model to get average metrics, SE of metrics, total folds
 all_test_best <- all_filter %>%
     filter(set == "test_best")
-    
+
 summary_test_best <- all_test_best %>%
+    mutate(type = "test") %>%
     select(-fold, -set, -eta, -max_split_levels, -min_node_size,
            -bag_fraction, -bagging_temperature, -iterations) %>%
-    group_by(model) %>%
+    group_by(model, type) %>%
     summarize(across(everything(), list(mean = mean, se = ~ sd(.) / sqrt(length(.))), .names = "{.col}_{.fn}"),
               total_folds = n()) %>%
     ungroup()
 
-# perform repeated measures ANOVA for accuracy, precision, recall, specificity, balanced_accuracy, auc, get p-values
+# Calculate p-values for classification metrics
+p_accuracy <- summary(aov(accuracy ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
+p_precision <- summary(aov(precision ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
+p_recall <- summary(aov(recall ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
+p_specificity <- summary(aov(specificity ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
+p_balanced_accuracy <- summary(aov(balanced_accuracy ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
+p_auc <- summary(aov(auc ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
 
-summary(aov(accuracy ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
-summary(aov(precision ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
-summary(aov(recall ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
-summary(aov(specificity ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
-summary(aov(balanced_accuracy ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
-summary(aov(auc ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
+# Create p-value row
+p_value_df <- data.frame(
+    model = "p_value_test",
+    type = "p_value",
+    accuracy_mean = p_accuracy,
+    accuracy_se = NA,
+    precision_mean = p_precision,
+    precision_se = NA,
+    recall_mean = p_recall,
+    recall_se = NA,
+    specificity_mean = p_specificity,
+    specificity_se = NA,
+    balanced_accuracy_mean = p_balanced_accuracy,
+    balanced_accuracy_se = NA,
+    auc_mean = p_auc,
+    auc_se = NA,
+    total_folds = NA
+)
 
+# Combine summary with p-values
+final_summary <- bind_rows(summary_test_best, p_value_df)
 
-# output summary to csv
-output_path <- file.path(OUT_FOLDER, paste0(prefix, "_summary_test_best.csv"))
-write.csv(summary_test_best, output_path, row.names = FALSE)
+# Output summary to csv
+output_path <- file.path(OUT_FOLDER, paste0(prefix, "_summary_combined.csv"))
+write.csv(final_summary, output_path, row.names = FALSE)
 
-# post hoc - AUC
-library(emmeans)
-emm <- emmeans(aov(balanced_accuracy ~ model + Error(fold/model), data = all_test_best), ~ model)
-pairs(emm, adjust = "tukey")
+# # posthoc
+# library(emmeans)
+# m <- aov(balanced_accuracy ~ model + Error(fold/model), data = all_test_best)
+# emm <- emmeans(m, ~ model)
+# pairs(emm, adjust = "tukey")

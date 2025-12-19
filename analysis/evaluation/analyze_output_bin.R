@@ -2,7 +2,7 @@ library(dplyr)
 IN_FOLDER = "/Users/jkhong/Desktop/guide-gb-test/analysis/evaluation/results/"
 OUT_FOLDER = "/Users/jkhong/Desktop/guide-gb-test/analysis/evaluation/results_summary/"
 
-prefix <- "bin_attrition"
+prefix <- "bin_alz"
 models <- c("guidegb", "gbm", "xgboost", "catboost")
 
 dfs <- list()
@@ -50,9 +50,9 @@ p_specificity <- summary(aov(specificity ~ model + Error(fold/model), data = all
 p_balanced_accuracy <- summary(aov(balanced_accuracy ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
 p_auc <- summary(aov(auc ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
 
-# Create p-value row
+# Create p-value row (ANOVA)
 p_value_df <- data.frame(
-    model = "p_value_test",
+    model = "p_value_anova",
     type = "p_value",
     accuracy_mean = p_accuracy,
     accuracy_se = NA,
@@ -69,8 +69,35 @@ p_value_df <- data.frame(
     total_folds = NA
 )
 
+# Calculate p-values using Friedman test
+p_accuracy_friedman <- friedman.test(accuracy ~ model | fold, data = all_test_best)$p.value
+p_precision_friedman <- friedman.test(precision ~ model | fold, data = all_test_best)$p.value
+p_recall_friedman <- friedman.test(recall ~ model | fold, data = all_test_best)$p.value
+p_specificity_friedman <- friedman.test(specificity ~ model | fold, data = all_test_best)$p.value
+p_balanced_accuracy_friedman <- friedman.test(balanced_accuracy ~ model | fold, data = all_test_best)$p.value
+p_auc_friedman <- friedman.test(auc ~ model | fold, data = all_test_best)$p.value
+
+# Create p-value row (Friedman)
+p_value_friedman_df <- data.frame(
+    model = "p_value_friedman",
+    type = "p_value",
+    accuracy_mean = p_accuracy_friedman,
+    accuracy_se = NA,
+    precision_mean = p_precision_friedman,
+    precision_se = NA,
+    recall_mean = p_recall_friedman,
+    recall_se = NA,
+    specificity_mean = p_specificity_friedman,
+    specificity_se = NA,
+    balanced_accuracy_mean = p_balanced_accuracy_friedman,
+    balanced_accuracy_se = NA,
+    auc_mean = p_auc_friedman,
+    auc_se = NA,
+    total_folds = NA
+)
+
 # Combine summary with p-values
-final_summary <- bind_rows(summary_test_best, p_value_df)
+final_summary <- bind_rows(summary_test_best, p_value_df, p_value_friedman_df)
 
 # Output summary to csv
 output_path <- file.path(OUT_FOLDER, paste0(prefix, "_summary_combined.csv"))
@@ -81,3 +108,8 @@ write.csv(final_summary, output_path, row.names = FALSE)
 # m <- aov(balanced_accuracy ~ model + Error(fold/model), data = all_test_best)
 # emm <- emmeans(m, ~ model)
 # pairs(emm, adjust = "tukey")
+
+
+library(PMCMRplus)
+frdAllPairsNemenyiTest(accuracy ~ model | fold, data = all_test_best)
+frdAllPairsNemenyiTest(recall ~ model | fold, data = all_test_best)

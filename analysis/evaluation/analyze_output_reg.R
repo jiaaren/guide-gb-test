@@ -88,7 +88,7 @@ combined_summary <- bind_rows(
     summary_overfit
 )
 
-# Calculate p-values
+# Calculate p-values (ANOVA)
 p_mse_test <- summary(aov(mse ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
 p_rmse_test <- summary(aov(rmse ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
 p_mae_test <- summary(aov(mae ~ model + Error(fold/model), data = all_test_best))[[2]][[1]]$`Pr(>F)`[1]
@@ -97,9 +97,9 @@ p_mse_overfit <- summary(aov(mse ~ model + Error(fold/model), data = all_diff))[
 p_rmse_overfit <- summary(aov(rmse ~ model + Error(fold/model), data = all_diff))[[2]][[1]]$`Pr(>F)`[1]
 p_mae_overfit <- summary(aov(mae ~ model + Error(fold/model), data = all_diff))[[2]][[1]]$`Pr(>F)`[1]
 
-# Create p-value rows
-p_value_df <- data.frame(
-    model = c("p_value_test", "p_value_overfit"),
+# Create p-value rows (ANOVA)
+p_value_anova_df <- data.frame(
+    model = c("p_value_anova_test", "p_value_anova_overfit"),
     type = c("p_value", "p_value"),
     mse_mean = c(p_mse_test, p_mse_overfit),
     mse_se = c(NA, NA),
@@ -110,17 +110,46 @@ p_value_df <- data.frame(
     total_folds = c(NA, NA)
 )
 
+# Calculate p-values (Friedman)
+p_mse_test_friedman <- friedman.test(mse ~ model | fold, data = all_test_best)$p.value
+p_rmse_test_friedman <- friedman.test(rmse ~ model | fold, data = all_test_best)$p.value
+p_mae_test_friedman <- friedman.test(mae ~ model | fold, data = all_test_best)$p.value
+
+p_mse_overfit_friedman <- friedman.test(mse ~ model | fold, data = all_diff)$p.value
+p_rmse_overfit_friedman <- friedman.test(rmse ~ model | fold, data = all_diff)$p.value
+p_mae_overfit_friedman <- friedman.test(mae ~ model | fold, data = all_diff)$p.value
+
+# Create p-value rows (Friedman)
+p_value_friedman_df <- data.frame(
+    model = c("p_value_friedman_test", "p_value_friedman_overfit"),
+    type = c("p_value", "p_value"),
+    mse_mean = c(p_mse_test_friedman, p_mse_overfit_friedman),
+    mse_se = c(NA, NA),
+    rmse_mean = c(p_rmse_test_friedman, p_rmse_overfit_friedman),
+    rmse_se = c(NA, NA),
+    mae_mean = c(p_mae_test_friedman, p_mae_overfit_friedman),
+    mae_se = c(NA, NA),
+    total_folds = c(NA, NA)
+)
+
 # Handle overfit column names if present
 if ("mse_overfit_mean" %in% names(combined_summary)) {
-    p_value_df$mse_overfit_mean <- c(NA, p_mse_overfit)
-    p_value_df$mse_overfit_se <- c(NA, NA)
-    p_value_df$rmse_overfit_mean <- c(NA, p_rmse_overfit)
-    p_value_df$rmse_overfit_se <- c(NA, NA)
-    p_value_df$mae_overfit_mean <- c(NA, p_mae_overfit)
-    p_value_df$mae_overfit_se <- c(NA, NA)
+    p_value_anova_df$mse_overfit_mean <- c(NA, p_mse_overfit)
+    p_value_anova_df$mse_overfit_se <- c(NA, NA)
+    p_value_anova_df$rmse_overfit_mean <- c(NA, p_rmse_overfit)
+    p_value_anova_df$rmse_overfit_se <- c(NA, NA)
+    p_value_anova_df$mae_overfit_mean <- c(NA, p_mae_overfit)
+    p_value_anova_df$mae_overfit_se <- c(NA, NA)
+    
+    p_value_friedman_df$mse_overfit_mean <- c(NA, p_mse_overfit_friedman)
+    p_value_friedman_df$mse_overfit_se <- c(NA, NA)
+    p_value_friedman_df$rmse_overfit_mean <- c(NA, p_rmse_overfit_friedman)
+    p_value_friedman_df$rmse_overfit_se <- c(NA, NA)
+    p_value_friedman_df$mae_overfit_mean <- c(NA, p_mae_overfit_friedman)
+    p_value_friedman_df$mae_overfit_se <- c(NA, NA)
 }
 
-final_summary <- bind_rows(combined_summary, p_value_df)
+final_summary <- bind_rows(combined_summary, p_value_anova_df, p_value_friedman_df)
 output_path <- file.path(OUT_FOLDER, paste0(prefix, "_summary_combined.csv"))
 write.csv(final_summary, output_path, row.names = FALSE)
 
@@ -134,3 +163,7 @@ write.csv(final_summary, output_path, row.names = FALSE)
 # output_path <- file.path(OUT_FOLDER, paste0(prefix, "_summary_combined.csv"))
 # write.csv(final_summary, output_path, row.names = FALSE)
 
+library(PMCMRplus)
+frdAllPairsNemenyiTest(rmse ~ model | fold, data = all_test_best)
+
+frdAllPairsNemenyiTest(rmse ~ model | fold, data = all_diff)

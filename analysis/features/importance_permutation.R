@@ -1,12 +1,12 @@
 # load all files from this R folder
-src <- "C:/Users/jiaren/source/um_stats/test_run/guide-gb/R"
+src <- "/Users/jkhong/Desktop/guide-gb-test/R"
 for (f in list.files(src, pattern = "*.R")) {
   source(file.path(src, f))
 }
 
-rds_fp <- "C:/Users/jiaren/source/um_stats/test_run/features/reg_melbourne/guidegb_fold_1.rds"
+rds_fp <- "/Users/jkhong/Desktop/guide-gb-test/analysis/features/reg_melbourne-guidegb_fold_1.rds"
 model <- readRDS(rds_fp)
-data_fp <- "C:/Users/jiaren/source/um_stats/test_run/features/reg_melbourne/melbourne_5fold.csv"
+data_fp <- "/Users/jkhong/Desktop/guide-gb-test/data/reg_melbourne/melbourne_5fold.csv"
 data <- read.csv(data_fp)
 y <- data$y
 x <- data[,1:(ncol(data) - 7)]
@@ -74,8 +74,10 @@ importance2 <- sort(importance2)
 # 0.2657761550 0.2287686446 0.0811013766 0.3634723299 0.0601388395 0.0003502132
 #           X7           X8           X9          X10
 # 0.0003924413 0.0000000000 0.0000000000 0.0000000000
-x11()
-barplot(importance2 / sum(importance2))
+barplot(importance2 / sum(importance2), 
+        main = "Permutation Feature Importance (Melbourne, GuideGB)",
+        ylab = "Proportion of Importance",
+        las = 2, cex.names = 0.7)
 
 # Propertycount      Bedroom2        Suburb        Method       SellerG
 #  0.0007339213  0.0057565939  0.0087792515  0.0094148896  0.0106282530

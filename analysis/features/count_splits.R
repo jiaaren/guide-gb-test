@@ -1,4 +1,4 @@
-rds_fp <- "C:/Users/jiaren/source/um_stats/test_run/features/reg_friedman/guidegb_fold_1.rds"
+rds_fp <- "/Users/jkhong/Desktop/guide-gb-test/analysis/features/reg_friedman-guidegb_fold_1.rds"
 rds <- readRDS(rds_fp)
 
 extract_splits <- function(func) {
@@ -183,7 +183,9 @@ data_for_plot <- t(sorted_matrix)
 
 # --- 2. Setup Colors ---
 # Use a distinct color palette
-colors <- rainbow(nrow(data_for_plot))
+n_features <- nrow(data_for_plot)
+n_iterations <- ncol(data_for_plot)
+colors <- colorRampPalette(c("#8B0000", "#CD5C5C", "#F08080", "#FFA07A", "#FFD700", "#FFFACD"))(n_features)
 
 # --- 3. Generate the Stacked Plot ---
 barplot(data_for_plot, 
@@ -192,7 +194,13 @@ barplot(data_for_plot,
         space = 0,         # Removes gaps between bars
         xlab = "Number of Trees (Iterations)", 
         ylab = "Cumulative Proportion",
-        main = "Evolution of Feature Splits (Cumulative Proportion)")
+        main = "Evolution of Feature Splits (Cumulative Proportion)",
+        names.arg = 1:n_iterations,  # Label x-axis with iteration numbers
+        xaxt = "n")        # Suppress default x-axis
+
+# Add custom x-axis with fewer labels to avoid crowding
+tick_positions <- seq(0, n_iterations, by = 100)
+axis(1, at = tick_positions - 0.5, labels = tick_positions)
 
 # --- 4. Add Legend ---
 # We place the legend outside or in the corner so it doesn't cover the data
@@ -201,6 +209,3 @@ legend("topright",
        fill = colors, 
        bty = "n",          # No box around legend
        cex = 0.8)          # Slightly smaller text
-
-
-sort(cum_prop_matrix[1,])

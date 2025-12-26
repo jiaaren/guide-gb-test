@@ -1,5 +1,6 @@
-path_output <- "/home/jiaren/cv/output"
-path_pred <- "/home/jiaren/cv/prediction"
+setwd("/Users/jkhong/Desktop/guide-gb-test")
+path_output <- "analysis/evaluation/results"
+path_pred <- "prediction"
 
 mse <- function(actual, pred) {
   mean((actual - pred)^2)
@@ -8,10 +9,10 @@ mse <- function(actual, pred) {
 ITERATIONS <- 1000
 fold <- 1
 fold_id <- paste0("fold_", fold)
-subfolders <- c("reg_boston", "reg_friedman", "reg_student","reg_melbourne", "reg_avian", "reg_concrete")
+subfolders <- c("reg_boston", "reg_friedman", "reg_student", "reg_concrete", "reg_avian","reg_melbourne")
 par(mfrow=c(3,2))
 for (subfolder in subfolders) {
-
+id_trim <- gsub("reg_", "", subfolder)
 # read best params metrics, to obtain best iterations
 best_params <- file.path(path_output, subfolder, paste0("guidegb_",fold_id,"_best_params.csv"))
 met <- read.csv(best_params)
@@ -27,13 +28,11 @@ test_preds <- pred_mat[pred_mat$fold == fold, iteration_idx]
 test_err <- apply(test_preds, 2, function(z){mse(test_y, z)})
 
 # 2. Plot training and test error vs number of trees
-plot(1:1000, train_err, type = "l", col = "blue", xlab = "Number of Trees", ylab = "RMSE",
+plot(1:1000, train_err, type = "l", col = "blue", xlab = "Iterations", ylab = "RMSE",
     #  ylim = c(0.2, 0.4),
-     main = subfolder)
+     main = id_trim)
 lines(1:1000, test_err, col = "red")
 # early stop at 394 trees
 abline(v = best_it, lty = 2)
 # add legend, which also include early stopping 
-legend("topright", legend = c("Train RMSE", "Test RMSE", "Early Stopping"), col = c("blue", "red", "black"), lty = c(1, 1, 2))
-
 }

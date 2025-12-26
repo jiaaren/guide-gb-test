@@ -1,6 +1,7 @@
-path_guidegb <- "/home/jiaren/ggb/R"
-path_data <- "/home/jiaren/cv/data"
-path_models <- "/home/jiaren/cv/model"
+setwd("/Users/jkhong/Desktop/guide-gb-test")
+path_guidegb <- "R"
+path_data <- "data"
+path_models <- "model-rds"
 ITERATIONS = 1000
 
 # Load all functions into current session
@@ -26,7 +27,7 @@ model_path <- file.path(path_models, subfolder, paste0("guidegb_fold_",fold,".rd
 model <- readRDS(model_path)
 preds <- predict(model, train_x, n_trees=1:1000)
 
-its <- c(1, 20, 40, 80, 160, 160)
+its <- c(1, 20, 40, 80, 160, 180)
 # its <- c(1, 2, 3, 4, 5, 80)
 par(mfrow=c(3,2))
 ylim <- c(min(train_y), max(train_y))
@@ -34,7 +35,8 @@ for (it in its) {
 
 pred <- preds[,it]
 
-plot(train_y, pred, ylim=ylim, main=paste("Iteration", it))
+plot(train_y, pred, ylim=ylim, main=paste("Iteration", it),
+     xlab = "true", ylab = "predicted", pch = 3, col = "blue", cex=0.75, lwd=0.5)
 abline(b=1,a=0, col="red")
 }
 

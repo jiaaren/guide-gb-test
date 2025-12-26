@@ -1,8 +1,9 @@
-path_guidegb <- "/home/jiaren/ggb/R"
-path_models <- "/home/jiaren/cv/model"
-path_data <- "/home/jiaren/cv/data"
-path_output <- "/home/jiaren/cv/output"
-path_pred <- "/home/jiaren/cv/prediction"
+setwd("/Users/jkhong/Desktop/guide-gb-test")
+path_guidegb <- "R"
+path_models <- "model-rds"
+path_data <- "data"
+path_output <- "analysis/evaluation/results"
+path_pred <- "prediction"
 
 # Load all functions into current session
 for (f in list.files(path_guidegb, full.names = TRUE)) {
@@ -10,9 +11,6 @@ for (f in list.files(path_guidegb, full.names = TRUE)) {
 }
 
 ITERATIONS <- 1000
-
-subfolder
-substr(subfolder, 5, nchar(subfolder))
 
 # get predictions
 subfolders <- c("reg_boston", "reg_friedman", "reg_concrete", "reg_student","reg_melbourne", "reg_avian",

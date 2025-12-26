@@ -1,7 +1,8 @@
-path_guidegb <- "/home/jiaren/ggb/R"
-path_models <- "/home/jiaren/cv/model"
-path_data <- "/home/jiaren/cv/data"
-path_pred <- "/home/jiaren/cv/prediction"
+setwd("/Users/jkhong/Desktop/guide-gb-test")
+path_guidegb <- "R"
+path_models <- "model-rds"
+path_data <- "data"
+path_pred <- "prediction"
 
 # Load all functions into current session
 for (f in list.files(path_guidegb, full.names = TRUE)) {
@@ -9,6 +10,7 @@ for (f in list.files(path_guidegb, full.names = TRUE)) {
 }
 
 ITERATIONS <- 1000
+# just get fold 1 predictions
 fold <- 1
 
 # get predictions

@@ -1,6 +1,7 @@
-path_guidegb <- "/home/jiaren/ggb/R"
-path_data <- "/home/jiaren/cv/data"
-path_models <- "/home/jiaren/cv/model"
+setwd("/Users/jkhong/Desktop/guide-gb-test")
+path_guidegb <- "R"
+path_data <- "data"
+path_models <- "model-rds"
 ITERATIONS = 1000
 
 # Load all functions into current session
@@ -42,13 +43,12 @@ h1 <- hist(pred[train_y == 1], breaks = brks, plot = FALSE)
 # ymax <- max(h0$counts, h1$counts)
 
 
-hist(pred[train_y == 0], breaks = brks,
+hist(pred[train_y == 0], breaks = brks, border = NA,
      col = rgb(0, 0, 1, 0.5), xlim = c(0, 1), ylim = c(0, ymax),
-     main = subfolder, xlab = "Predicted Probability")
-hist(pred[train_y == 1], breaks = brks,
+     main = paste("Iteration", it), xlab = "Predicted Probability")
+hist(pred[train_y == 1], breaks = brks, border = NA,
      col = rgb(1, 0, 0, 0.5), add = TRUE)
-legend("topright", legend = c("True negative class", "True positive class"),
-       fill = c(rgb(0,0,1,0.5), rgb(1,0,0,0.5)))
-abline(v = 0.5, col = "darkgreen", lty = 2, lwd = 2)
-
+# legend("topright", legend = c("True negative class", "True positive class"),
+#        fill = c(rgb(0,0,1,0.5), rgb(1,0,0,0.5)))
+abline(v = 0.5, col = "darkgreen", lty = 2, lwd = 1.5)
 }

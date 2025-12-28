@@ -46,6 +46,7 @@ colnames(x)
 # transform data (consistent with guide DSC) - same as gbm
 numerical_vars <- c()
 categorical_vars <- c()
+ordinal_vars <- c()
 for (c in categorical_vars) {
   x[[c]] <- as.factor(x[[c]])
 }

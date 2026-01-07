@@ -18,18 +18,19 @@ for (k in 1:FOLDS) {
   round_i <- 1
   # X Fold inner CV Bayesian optimization on Train -> Validation
   objective_function <- function(eta, max_split_levels,
-                                 min_node_size, bag_fraction) {
+                                 min_node_size, bag_fraction,
+                                 complexity) {
 
     # initialise variables here
     max_split_levels <- round(max_split_levels)
     min_node_size    <- round(min_node_size)
-
+    complexity <- COMPLEXITIES[round(complexity)]
 
     cl <- makeCluster(NUM_CORES)
     clusterExport(cl, varlist = c("x_train", "y_train", "subfold_idx",
                                   "GUIDE_PATH", "CONFIG_PATH", "SEED",
                                   "ITERATIONS", "EARLY_STOP_ROUNDS",
-                                  "eta", "max_split_levels",
+                                  "eta", "max_split_levels", "complexity",
                                   "min_node_size", "bag_fraction", "root"),
                   envir = environment())
 
@@ -46,7 +47,7 @@ for (k in 1:FOLDS) {
       start_time <- Sys.time()
       model <- guide_gb(x_train2, y_train2, guide_path = GUIDE_PATH,
                         config_path = CONFIG_PATH, type = "binary_classification",
-                        eta = eta,
+                        complexity = complexity, eta = eta,
                         max_split_levels = max_split_levels,
                         min_node_size = min_node_size,
                         iterations = ITERATIONS, bag_fraction = bag_fraction, bag_seed = SEED,
@@ -72,6 +73,7 @@ for (k in 1:FOLDS) {
                          max_split_levels = max_split_levels,
                          min_node_size = min_node_size,
                          bag_fraction = bag_fraction,
+                         complexity = complexity,
                          time = sapply(result, function(res) res$time),
                          auc = sapply(result, function(res) res$auc),
                          iterations = sapply(result, function(res) res$iterations))
@@ -96,6 +98,7 @@ for (k in 1:FOLDS) {
   # Retrain full model using best params (train2 + validation)
   final_model <- guide_gb(x_train, y_train, guide_path = GUIDE_PATH,
                           config_path = CONFIG_PATH, type = "binary_classification",
+                          complexity = COMPLEXITIES[best_params["complexity"]],
                           eta = best_params["eta"],
                           max_split_levels = best_params["max_split_levels"],
                           min_node_size = best_params["min_node_size"],
